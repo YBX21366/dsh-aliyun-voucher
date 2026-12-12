@@ -1,0 +1,47 @@
+{
+  "name": "dsh-aliyun-voucher",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH 插件：查询阿里云代金券的余额、状态与到期时间，以及账户可用额度。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/*.md",
+    "docs/*.jpg",
+    "docs/*.png",
+    "icon.svg",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "aliyun",
+    "voucher",
+    "cash-coupon",
+    "bss"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  }
+}

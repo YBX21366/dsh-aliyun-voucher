@@ -1,0 +1,4 @@
+# dsh bundle layer：阿里云代金券监控（仅宿主侧工具，无 UI）。
+- insert:
+    - id: aliyun-voucher
+      name: dsh-aliyun-voucher

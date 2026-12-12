@@ -1,0 +1,19 @@
+# 依赖
+node_modules/
+pnpm-lock.yaml
+
+# 插件预览的构建中间产物（由 scripts/preview-panel.mjs 生成，可重现）
+docs/panel-preview.html
+docs/panel-preview-setup.html
+docs/preview-theme.css
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# 本地凭据（万一有人误放到这里）
+aliyun-voucher.json
+.env
