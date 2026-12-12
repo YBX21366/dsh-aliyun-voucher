@@ -1,105 +1,128 @@
 # dsh-aliyun-voucher
 
-DSH 插件：查询阿里云代金券的余额、状态与到期时间，以及账户可用额度。
+English | [中文](README.zh-CN.md)
 
-装好之后 agent 就有了一个 `aliyun_voucher` 只读工具，可以按到期天数过滤、查余额、验证 AccessKey 是否可用。
+A [DeepSeek Harness](https://github.com/deepseek-ai) plugin that watches your Alibaba Cloud cash coupons (代金券) so they don't expire unnoticed.
 
-📖 **第一次用请先看**：[使用教程](docs/教程.md) —— 从申请 AccessKey 到看懂面板，含常见报错对照表。
+> Why this exists: coupons expire silently and Alibaba Cloud does not remind you. The account this was built for burned **¥660 of vouchers** in a single year — one ¥300 coupon and six discount coupons that expired while nobody was looking.
 
-![预览](docs/preview.jpg)
+## What it does
 
-## 可视化面板
+- **Query cash coupons** — face value, remaining balance, status (available / expired / cancelled), effective and expiry time, days left, applicable scope.
+- **Filter by days-to-expiry** — defaults to coupons expiring within 30 days; `withinDays` overrides the window, `includeAll` also returns expired ones.
+- **Query account balance** — available amount, cash amount, credit limit.
+- **Verify credentials** — one API call to confirm the AccessKey works, without returning details.
+- **Multiple accounts** — monitor several Alibaba Cloud accounts side by side; a failing account never breaks the others.
 
-两个入口，随便用哪个：
+Every call is read-only. It costs nothing and cannot modify anything in your account.
 
-- **快**：「插件」页顶部新增的 **「代金券」** 标签，点开就是完整面板。
-- 细：「插件」页 → 阿里云代金券监控 → 本行右侧的**配置**，打开同一块面板。
+## Install
 
-面板内容：
-
-- 顶部一行状态：已连接 / 未配置 / 查询失败，附凭据来源和打码后的 key。
-- 三个数字：可用张数、剩余合计、预警窗口内到期张数。
-- 券卡列表：金额、适用范围、到期时间，右侧是剩余天数（≤7 天标红，≤30 天标黄），已过期/已作废单独归组。
-- 底部：账户可用余额、更新时间、接入地址。
-- 没配 AccessKey 时，面板直接把表单顶上来，填完保存即写进 `~/.dsh/aliyun-voucher.json`，不用手工改文件。
-
-面板数据走宿主的 `/dsh-aliyun-voucher/api/*` 两个端点，跟聊天里的工具共用同一套凭据解析。
-
-首次打开（还没配 AccessKey）：
-
-![未配置时的面板](docs/panel-setup.jpg)
-
-配好之后：
-
-![已连接时的面板](docs/panel-connected.jpg)
-
-上面两张图是用 `node scripts/preview-panel.mjs` 跑**真实组件代码**生成的（React 垫片 + 真实形状数据），不是另画的示意图。
-
-> 装完或改过 `client.js` 之后，需要刷新一次页面（Ctrl+R）才会加载新的浏览器端代码。
-
-## 安装
-
-在 DSH 的 **插件** 页面用 **添加插件** 选择本目录，或直接让 agent 装：
+In DSH: **Plugins** → **Add plugin** → pick this directory. Or just ask the agent:
 
 ```
-安装本地插件 D:\桌面\1234\dsh-aliyun-voucher
+Install the local plugin at /path/to/dsh-aliyun-voucher
 ```
 
-## 配置 AccessKey
+Once installed, a **代金券 (Coupons)** tab appears at the top of the Plugins page, plus a **Configure** panel on the plugin row. Both open the same dashboard.
 
-最省事的方式是面板：「插件」→「代金券」→ 填 ID / Secret → 保存并连接。写进 `%USERPROFILE%\.dsh\aliyun-voucher.json`，立即生效。
+![Dashboard](docs/panel-connected.jpg)
 
-按顺序取第一个命中的来源：
+## Configure
 
-1. `%USERPROFILE%\.dsh\aliyun-voucher.json`（面板写入，推荐）
-2. 插件设置里的 `accessKeyId` / `accessKeySecret`
-3. 环境变量 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`
-4. `%USERPROFILE%\.aliyun\config.json`（`aliyun configure` 生成）
+The panel asks for an AccessKey on first open — paste the ID and Secret, click save. It writes to `%USERPROFILE%\.dsh\aliyun-voucher.json` and takes effect immediately.
 
-RAM 权限：`bss:DescribeCoupons`（代金券）、`bss:DescribeAcccount`（余额），直接挂 `AliyunBSSReadOnlyAccess` 也行。
+**You need a read-only RAM user, not the primary account AccessKey.**
 
-## 多个阿里云账号
+1. Alibaba Cloud console → **RAM** → **Identities** → **Users** → **Create user**
+2. Access mode: tick **"Access via permanent AccessKey"** (not console access)
+3. Copy the generated **AccessKey ID + Secret** — the Secret is shown **once**
+4. Grant the user **`AliyunBSSReadOnlyAccess`** (resource scope: account level)
 
-支持。凭据文件里存一组带名字的账号：
+Skipping step 4 is the most common failure: every query then returns `NotAuthorized`.
+
+Full walkthrough, including screenshots and a troubleshooting table: [docs/教程.md](docs/教程.md) (Chinese).
+
+Credential sources, tried in order:
+
+1. `%USERPROFILE%\.dsh\aliyun-voucher.json` (written by the panel)
+2. Plugin settings `accessKeyId` / `accessKeySecret`
+3. Env vars `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`
+4. `%USERPROFILE%\.aliyun\config.json` (from `aliyun configure`)
+
+## Talk to it
+
+Just ask in plain language — the agent picks the tool:
+
+| You say | It does |
+| --- | --- |
+| "When do my Alibaba Cloud coupons expire?" | Lists coupons expiring within 30 days |
+| "Show all coupons, any expiry" | Includes far-future and expired ones |
+| "How much balance is left?" | Queries account balance |
+| "Which accounts do I have configured?" | Lists accounts without calling the API |
+
+Tool parameters:
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `action` | `vouchers` / `balance` / `check` / `accounts` | Query coupons (default) / balance / verify credentials / list accounts |
+| `account` | string | Only query this account by name; omit to query all |
+| `withinDays` | number | Only return coupons expiring within N days; `0` disables the filter |
+| `includeAll` | boolean | Also return expired and cancelled coupons |
+| `endpoint` | string | Override the service endpoint, default `business.aliyuncs.com` |
+
+## Multiple accounts
+
+The dashboard has **Add account** at the bottom. Each account gets its own section with a status dot, masked key, three summary numbers, coupon cards and its own refresh/remove buttons.
 
 ```json
 {
   "accounts": [
-    { "name": "公司账号", "accessKeyId": "LTAI...", "accessKeySecret": "..." },
-    { "name": "个人账号", "accessKeyId": "LTAI...", "accessKeySecret": "..." }
+    { "name": "work", "accessKeyId": "LTAI...", "accessKeySecret": "..." },
+    { "name": "personal", "accessKeyId": "LTAI...", "accessKeySecret": "..." }
   ]
 }
 ```
 
-- **面板里直接加**：底部「添加账号」，起个名字填一对 Key 即可；每个账号单独一段展示，右上角「移除」可单独删。
-- **旧格式兼容**：文件里只有顶层一对 `accessKeyId` / `accessKeySecret` 时，会被当作名为「默认」的账号，不用重填。
-- **工具用法**：`account` 参数指定账号名，不传就查全部；`action=accounts` 只列账号。
-- **互不影响**：某个账号密钥失效或缺权限，只在它自己那一段报错，其他账号照常出数据。
+- Saving with an existing name overwrites that account — that's how you rotate a key.
+- The legacy single-account format (top-level `accessKeyId` / `accessKeySecret`) still works and is treated as an account named `默认`.
+- Each account needs its own RAM user with the policy attached; RAM user groups do **not** span accounts.
 
-## 插件设置项
+## Settings
 
-| 键 | 默认值 | 说明 |
+Configured on the plugin row in your DSH profile. Rarely needed:
+
+| Key | Default | Description |
 | --- | --- | --- |
-| `warnDays` | `30` | 到期预警窗口（天），也是 `withinDays` 的缺省值 |
-| `endpoint` | `business.aliyuncs.com` | 费用与成本的服务接入地址 |
-| `timeZone` | 系统时区 | 渲染到期时间用的 IANA 时区 |
-| `signatureVersion` | `auto` | `auto` 先用 V3 签名，遇到签名类错误自动退回 V2 |
-| `accessKeyId` / `accessKeySecret` | 空 | 直接写密钥；优先级最高，但不如上面第 3 种安全 |
+| `warnDays` | `30` | Expiry warning window in days |
+| `endpoint` | `business.aliyuncs.com` | Service endpoint |
+| `timeZone` | system zone | IANA zone used to render expiry times |
+| `signatureVersion` | `auto` | `auto` tries V3 and falls back to V2 on signature errors |
 
-## 自检
+## Self-check
 
-不需要真实 AccessKey，也不需要联网：
+No network and no real AccessKey required:
 
-```powershell
-node scripts/selfcheck.mjs     # 签名对拍（阿里云官方 V3 样例）+ 请求拼装 + 错误解析
-node scripts/integration.mjs   # apply → execute → render 全链路，含权限错误翻译
+```bash
+node scripts/selfcheck.mjs     # signature against Alibaba's official V3 sample + request shaping
+node scripts/integration.mjs   # apply → execute → render, including multi-account and error translation
 ```
 
-## 实现说明
+`selfcheck.mjs` compares the canonical request digest and final signature byte-for-byte with the worked example in Alibaba Cloud's documentation, so the signing implementation is verifiable without credentials.
 
-- 接口：BSS OpenAPI `2017-12-14` 的 `QueryCashCoupons`（代金券）与 `QueryAccountBalance`（余额）。
-- 签名：默认 V3（`ACS3-HMAC-SHA256`），与阿里云官方文档给出的样例逐字节对齐；失败自动退回 V2（RPC `HMAC-SHA1`）。
-- 依赖：只用 Node 内置模块，不引入任何第三方包。
+## Implementation notes
+
+- APIs: BSS OpenAPI `2017-12-14` — `QueryCashCoupons` and `QueryAccountBalance`.
+- Signing: V3 (`ACS3-HMAC-SHA256`) by default; falls back to V2 (RPC `HMAC-SHA1`) on signature-class errors.
+- Dependencies: none. Only Node built-ins.
+- Credentials are stored in plaintext (same as the Alibaba Cloud CLI), protected by file permissions. Do not commit them.
+
+## Known limits
+
+- Does not auto-refresh and does not notify on its own — pair it with a scheduled task for daily monitoring.
+- Covers **cash coupons only**. The console's 满减券 / 储值卡 / 提货券 are different objects; `QueryCashCoupons` does not return them.
+- The default 30-day window hides coupons with distant expiry in chat answers (the dashboard is not filtered).
+- Changing plugin code requires restarting DSH; the host caches loaded modules.
 
 ## License
 

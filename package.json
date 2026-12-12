@@ -22,7 +22,9 @@
     "docs/*.jpg",
     "docs/*.png",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
   ],
   "keywords": [
     "dsh-plugin",

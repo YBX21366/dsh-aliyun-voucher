@@ -2,6 +2,6 @@
   "meta": {
     "title": "Alibaba Cloud voucher monitor",
     "description": "Query Alibaba Cloud cash coupons — balance, status and expiry — plus the account balance; filter by days-to-expiry and pair with a scheduled check.",
-    "detail": "docs/DETAIL.md"
+    "detail": "docs/DETAIL.en.md"
   }
 }
