@@ -1,9 +1,9 @@
 {
   "name": "dsh-aliyun-voucher",
   "version": "0.2.0",
-  "private": true,
+  "private": false,
   "type": "module",
-  "description": "DSH 插件：查询阿里云代金券的余额、状态与到期时间，以及账户可用额度。",
+  "description": "DSH plugin: monitor Alibaba Cloud cash coupons — balance, status and expiry; multi-account, read-only. 阿里云代金券监控。",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
@@ -28,12 +28,29 @@
   ],
   "keywords": [
     "dsh-plugin",
+    "dsh",
     "aliyun",
+    "alibaba-cloud",
     "voucher",
     "cash-coupon",
     "bss"
   ],
   "license": "MIT",
+  "author": "YBX21366",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YBX21366/dsh-aliyun-voucher.git"
+  },
+  "homepage": "https://github.com/YBX21366/dsh-aliyun-voucher#readme",
+  "bugs": {
+    "url": "https://github.com/YBX21366/dsh-aliyun-voucher/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node scripts/selfcheck.mjs && node scripts/integration.mjs"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
